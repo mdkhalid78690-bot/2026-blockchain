@@ -1140,7 +1140,7 @@ def home():
       <a class="btn" style="background:#10b981;color:#000;" href="/explorer">Open Block Explorer &amp; Faucet</a>
       <a class="btn" style="background:#f59e0b;color:#000;" href="/exchange">Open KWD Exchange</a>
       <a class="btn" style="background:#3b82f6;color:#fff;" href="/send">Send KWD Portal</a>
-      <a class="btn" style="background:#8b5cf6;color:#fff;" href="/download/miner">Download CPU Miner</a>
+      <a class="btn" style="background:#8b5cf6;color:#fff;" href="https://github.com/mdkhalid78690-bot/2026-blockchain/releases/latest/download/KWD_CPU_MultiCore_v1.1.1.zip">Download CPU Miner (v1.1.1)</a>
     </div>
   </div>
 </body>
@@ -3578,10 +3578,7 @@ def kwd_exchange_page():
 
 @app.route("/download/miner", methods=["GET"])
 def download_public_miner():
-    from flask import send_file
-    if os.path.exists("KWD_Public_Miner.zip"):
-        return send_file("KWD_Public_Miner.zip", mimetype="application/zip", as_attachment=True, download_name="KWD_Public_Miner.zip")
-    return send_file("kwd_remote_miner.py", as_attachment=True, download_name="kwd_remote_miner.py")
+    return redirect("https://github.com/mdkhalid78690-bot/2026-blockchain/releases/latest/download/KWD_CPU_MultiCore_v1.1.1.zip", code=302)
 
 @app.route("/download/miner.py", methods=["GET"])
 def download_public_miner_script():
