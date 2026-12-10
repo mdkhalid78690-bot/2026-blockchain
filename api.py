@@ -3133,12 +3133,18 @@ def charts():
     supply_points = []
     block_points = []
     difficulty_points = []
-    for block in chain:
-        index = block.get("index")
-        timestamp = block.get("timestamp")
-        supply_points.append({"x": index, "y": get_total_supply(chain[:index])})
-        block_points.append({"x": index, "y": index})
-        difficulty_points.append({"x": index, "y": block.get("difficulty", 0)})
+    running_supply = 0.0
+    step = max(1, len(chain) // 200)
+    for idx, block in enumerate(chain):
+        for t in block.get("transactions", []):
+            tx = tx_payload(t)
+            if isinstance(tx, dict) and tx.get("from") == "NETWORK":
+                running_supply += _safe_float(tx.get("amount") or tx.get("base_reward") or 0)
+        if idx % step == 0 or idx == len(chain) - 1:
+            index = block.get("index", idx + 1)
+            supply_points.append({"x": index, "y": round(running_supply, 4)})
+            block_points.append({"x": index, "y": index})
+            difficulty_points.append({"x": index, "y": block.get("difficulty", 0)})
     return {
         "supply": supply_points,
         "blocks": block_points,
