@@ -1142,6 +1142,7 @@ def home():
       <a class="btn" style="background:#3b82f6;color:#fff;" href="/send">Send KWD Portal</a>
       <a class="btn" style="background:#8b5cf6;color:#fff;" href="https://github.com/mdkhalid78690-bot/2026-blockchain/releases/latest/download/KWD_CPU_MultiCore_v1.1.1.zip">Download CPU Miner (v1.1.1)</a>
     </div>
+    <div style="margin-top:24px;padding-top:16px;border-top:1px solid #1f2937;font-size:13px;color:#9ca3af;">Verified listing on <a href="https://blockspot.io/coin/kawaidcoin-kwd/" target="_blank" rel="noopener" style="color:#38bdf8;font-weight:bold;text-decoration:none;">Blockspot.io</a></div>
   </div>
 </body>
 </html>"""
