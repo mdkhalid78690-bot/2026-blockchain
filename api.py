@@ -3612,53 +3612,79 @@ elif not os.path.exists("wallet1.json"):
         pass
 
 
+_MINING_JOB_LOCK = threading.Lock()
+_MINING_JOB_CACHE = {"key": None, "data": None}
+
+
+def _build_mining_job_snapshot():
+    import core
+    state_files = [core.CHAIN_FILE, core.MEMPOOL_FILE]
+    mtimes = tuple(os.path.getmtime(f) if os.path.exists(f) else 0 for f in state_files)
+    with _MINING_JOB_LOCK:
+        if _MINING_JOB_CACHE["key"] == mtimes and _MINING_JOB_CACHE["data"] is not None:
+            return _MINING_JOB_CACHE["data"]
+        chain = load_chain()
+        if not chain:
+            return None
+        mempool = load_mempool() or []
+        accepted_txs = []
+        for tx in mempool:
+            valid, _ = core.validate_transaction(tx, chain, accepted_txs)
+            if valid:
+                accepted_txs.append(tx)
+        current_height = len(chain)
+        reward = core.calculate_reward(current_height, core.get_total_supply(chain))
+        fees = core.get_pending_fee_total(accepted_txs)
+        snapshot = {
+            "index": current_height + 1,
+            "accepted_txs": accepted_txs,
+            "reward": reward,
+            "fees": fees,
+            "difficulty": core.calculate_next_difficulty(chain),
+            "previous_hash": chain[-1]["hash"],
+        }
+        _MINING_JOB_CACHE["key"] = mtimes
+        _MINING_JOB_CACHE["data"] = snapshot
+        return snapshot
+
+
+threading.Thread(target=_build_mining_job_snapshot, daemon=True).start()
+
+
 @app.route("/mining_job", methods=["GET"])
 def mining_job():
     import core
     miner_addr = request.args.get("address", "").strip()
     if not miner_addr:
         return {"error": "Missing miner address parameter"}, 400
-    
-    chain = load_chain()
-    if not chain:
+
+    cached = _build_mining_job_snapshot()
+    if cached is None:
         return {"error": "Chain not initialized"}, 500
-    
-    mempool = load_mempool() or []
-    accepted_txs = []
-    for tx in mempool:
-        valid, _ = core.validate_transaction(tx, chain, accepted_txs)
-        if valid:
-            accepted_txs.append(tx)
-            
-    current_height = len(chain)
-    reward = core.calculate_reward(current_height, core.get_total_supply(chain))
-    fees = core.get_pending_fee_total(accepted_txs)
-    
+
+    now_ts = time.time()
     coinbase_tx = {
         "transaction": {
             "from": core.NETWORK,
             "to": miner_addr,
-            "amount": reward + fees,
-            "base_reward": reward,
-            "fees": fees,
-            "timestamp": time.time(),
+            "amount": cached["reward"] + cached["fees"],
+            "base_reward": cached["reward"],
+            "fees": cached["fees"],
+            "timestamp": now_ts,
         },
         "signature": core.MINING_REWARD_SIGNATURE,
     }
-    all_txs = accepted_txs + [coinbase_tx]
+    all_txs = list(cached["accepted_txs"]) + [coinbase_tx]
     merkle_root = core.compute_merkle_root(all_txs)
-    previous_hash = chain[-1]["hash"]
-    difficulty = core.calculate_next_difficulty(chain)
-    
+
     return {
-        "index": len(chain) + 1,
-        "timestamp": time.time(),
+        "index": cached["index"],
+        "timestamp": now_ts,
         "transactions": all_txs,
         "merkle_root": merkle_root,
-        "difficulty": difficulty,
-        "previous_hash": previous_hash
+        "difficulty": cached["difficulty"],
+        "previous_hash": cached["previous_hash"],
     }
-
 
 if __name__ == "__main__":
     config = read_json("node_config.json", {})
